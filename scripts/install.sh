@@ -80,6 +80,12 @@ if [[ "$mode" == --web && ( -e .env || -L .env ) ]]; then
     exit 1
 fi
 
+if ! command -v node >/dev/null || ! command -v npm >/dev/null; then
+    if [[ -x /opt/asdig/node/bin/node && -x /opt/asdig/node/bin/npm ]]; then
+        export PATH="/opt/asdig/node/bin:$PATH"
+    fi
+fi
+
 for executable in php composer node npm; do
     if ! command -v "$executable" >/dev/null; then
         printf '%s must be available on PATH.\n' "$executable" >&2

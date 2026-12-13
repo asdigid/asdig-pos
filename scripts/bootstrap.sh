@@ -12,7 +12,7 @@ if [[ -e "$destination" || -L "$destination" ]]; then
     exit 1
 fi
 
-for executable in gh git php composer node npm; do
+for executable in gh git php composer; do
     if ! command -v "$executable" >/dev/null; then
         printf '%s must be available on PATH.\n' "$executable" >&2
         exit 1
