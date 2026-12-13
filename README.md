@@ -7,6 +7,37 @@ ASDIG POS is a point-of-sale project for cafés, shops, and retail stores. The a
 | `/` | Sign in for guests, register for signed-in staff |
 | `/admin/` | Administrators |
 
+## One-command server install
+
+Use Git, GitHub CLI, PHP 8.3 or newer with PDO SQLite, Composer, and Node.js 22.12 or newer on the Node 22 line. Sign in with `gh auth login` using an account that can read `asdigid/asdig-pos`.
+
+From the parent directory where you want to install, open a terminal and run this command with your site's HTTPS address.
+
+```bash
+installer=$(gh api -H 'Accept: application/vnd.github.raw+json' 'repos/asdigid/asdig-pos/contents/scripts/bootstrap.sh?ref=main') && bash -c "$installer" asdig-pos-bootstrap https://pos.example.com
+```
+
+The command clones `main` into a new `asdig-pos` directory, installs the dependencies, builds the frontend, initializes SQLite, and prompts you to create an administrator. Point your HTTPS site's web root at `asdig-pos/public`. If setup is interrupted after the clone, use the manual installer in that checkout to resume.
+
+### Manual alternative
+
+Use this flow if you already have the source, use an SSH deploy key, or need to configure MySQL before setup. For a fresh checkout with SSH repository access, run the commands below. For an existing checkout, start in its project directory and keep the existing `.env`.
+
+```bash
+git clone git@github.com:asdigid/asdig-pos.git
+cd asdig-pos
+```
+
+If your deploy key has a custom filename, select it with `GIT_SSH_COMMAND='ssh -i /path/to/deploy-key -o IdentitiesOnly=yes'` when cloning.
+
+For a new installation, set `ASDIG_POS_INSTALL_URL` to your HTTPS address when running the installer. For MySQL, first copy `.env.example` to `.env` and set `APP_URL`, `APP_ENV=production`, `APP_DEBUG=false`, `SESSION_SECURE_COOKIE=true`, and your database settings there.
+
+```bash
+ASDIG_POS_INSTALL_URL=https://pos.example.com bash scripts/install.sh --create-admin
+```
+
+If you already configured `.env`, run `bash scripts/install.sh --create-admin` for the first setup. For updates, pull the source with `git pull --ff-only` and run `bash scripts/install.sh`.
+
 ## Resolve dependencies
 
 Use PHP 8.3 or newer, Composer, and Node.js 22.12 or newer on the Node 22 line. Run the following from the project directory on a machine that can reach Packagist and npm. The current Composer lockfile predates the Livewire dependency. The first command updates it, and npm generates a frontend lockfile.

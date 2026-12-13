@@ -24,8 +24,16 @@ if [[ ! -e .env ]]; then
     (
         umask 077
         set -o noclobber
+        if [[ -n "${ASDIG_POS_INSTALL_URL:-}" && ! "$ASDIG_POS_INSTALL_URL" =~ ^https://[a-zA-Z0-9.-]+(:[0-9]+)?/?$ ]]; then
+            printf 'ASDIG_POS_INSTALL_URL must be an HTTPS site address.\n' >&2
+            exit 2
+        fi
+        url_override=()
+        if [[ -n "${ASDIG_POS_INSTALL_URL:-}" ]]; then
+            url_override=(-e "s|^APP_URL=.*|APP_URL=${ASDIG_POS_INSTALL_URL%/}|")
+        fi
         sed -e 's/^APP_ENV=.*/APP_ENV=production/' \
-            -e 's/^APP_DEBUG=.*/APP_DEBUG=false/' .env.example > .env
+            -e 's/^APP_DEBUG=.*/APP_DEBUG=false/' "${url_override[@]}" .env.example > .env
         printf '\nSESSION_SECURE_COOKIE=true\n' >> .env
     )
 fi
