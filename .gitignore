@@ -19,6 +19,8 @@
 /public/hot
 /public/storage
 /storage/*.key
+/storage/app/pos-setup.key
+/.env.install-*
 /storage/pail
 /vendor
 _ide_helper.php

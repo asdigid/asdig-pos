@@ -6,12 +6,16 @@ if [[ -t 1 && -n "${TERM:-}" ]]; then
 fi
 
 case "${1:-}" in
-    --create-admin) create_admin=1 ;;
-    '') create_admin=0 ;;
-    *) printf 'Usage: bash scripts/install.sh [--create-admin]\n' >&2; exit 2 ;;
+    --create-admin|--web|'') mode="${1:-}" ;;
+    *) printf 'Usage: bash scripts/install.sh [--create-admin | --web]\n' >&2; exit 2 ;;
 esac
 
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
+
+if [[ "$mode" == --web && ( -e .env || -L .env ) ]]; then
+    printf 'Web setup requires a fresh checkout without an existing .env.\n' >&2
+    exit 1
+fi
 
 for executable in php composer node npm; do
     if ! command -v "$executable" >/dev/null; then
@@ -28,7 +32,7 @@ write_env_value() {
     printf '%s="%s"\n' "$name" "$value"
 }
 
-if [[ ! -e .env ]]; then
+if [[ "$mode" != --web && ! -e .env ]]; then
     (
         umask 077
         set -o noclobber
@@ -117,6 +121,20 @@ npm run build
 php artisan config:clear
 php artisan route:clear
 
+if [[ "$mode" == --web ]]; then
+    setup_key=storage/app/pos-setup.key
+    if [[ ! -e "$setup_key" ]]; then
+        (
+            umask 077
+            set -o noclobber
+            php -r 'echo bin2hex(random_bytes(32)), PHP_EOL;' > "$setup_key"
+        )
+    fi
+    printf 'Open /setup at your HTTPS site and enter this setup token:\n'
+    cat -- "$setup_key"
+    exit 0
+fi
+
 read_config() {
     php -r '
         require "vendor/autoload.php";
@@ -139,7 +157,7 @@ fi
 php artisan migrate --force
 php artisan optimize
 
-if ((create_admin)); then
+if [[ "$mode" == --create-admin ]]; then
     php artisan pos:create-admin
 fi
 
