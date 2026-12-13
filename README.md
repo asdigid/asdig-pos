@@ -16,14 +16,10 @@ On a fresh server, clone the repository using your SSH access, then prepare the 
 ```bash
 git clone git@github.com:asdigid/asdig-pos.git
 cd asdig-pos
-bash scripts/install.sh --web
-```
-
-On Linux, if the wizard reports a file permission issue, run this from the checkout as the file owner:
-
-```bash
 bash scripts/install.sh --web --fix-permissions
 ```
+
+Run as the checkout owner on Linux. Omit `--fix-permissions` if the file permissions are already set.
 
 Use Git, PHP 8.3 or newer, Composer, and Node.js 22.12 or newer on the Node 22 line. The command installs dependencies, builds the frontend, and prints a setup token. Enable PHP's `pdo_sqlite` for SQLite or `pdo_mysql` for MySQL.
 
