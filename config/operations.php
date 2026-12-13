@@ -1,0 +1,257 @@
+<?php
+
+$themes = [
+    'blue' => 'Blue',
+    'teal' => 'Teal',
+    'forest' => 'Forest Green',
+    'plum' => 'Plum',
+    'slate' => 'Slate',
+    'amber' => 'Amber',
+];
+$appearanceModes = ['light' => 'Light', 'dark' => 'Dark'];
+$appearanceRules = 'sometimes|required|in:light,dark';
+$themeRules = 'sometimes|required|in:'.implode(',', array_keys($themes));
+
+return [
+    'modules' => [
+        'subscriptions' => [
+            'path' => 'customers/subscriptions', 'route' => 'customers.subscriptions', 'singular' => 'subscription',
+            'initial' => 'active', 'customer' => 'required', 'money' => 'Fee per cycle (IDR)', 'date' => 'Next renewal',
+            'fields' => [
+                'cycle' => ['Billing cycle', 'select', 'required|in:weekly,monthly,yearly', ['weekly' => 'Weekly', 'monthly' => 'Monthly', 'yearly' => 'Yearly']],
+            ],
+            'transitions' => ['active' => ['paused', 'cancelled'], 'paused' => ['active', 'cancelled']],
+        ],
+        'suppliers' => [
+            'singular' => 'supplier', 'initial' => 'active',
+            'fields' => [
+                'first_name' => ['First name', 'text', 'nullable|string|max:75'],
+                'last_name' => ['Last name', 'text', 'nullable|string|max:75'],
+                'email' => ['Email', 'email', 'nullable|email|max:254'],
+                'phone' => ['Phone number', 'tel', 'nullable|string|max:40'],
+                'contact' => ['Contact name', 'text', 'nullable|string|max:150'],
+                'address' => ['Address line 1', 'textarea', 'nullable|string|max:1000'],
+                'address_line_2' => ['Address line 2', 'text', 'nullable|string|max:255'],
+                'city' => ['City', 'text', 'nullable|string|max:100'],
+                'province' => ['State / province', 'text', 'nullable|string|max:100'],
+                'postal_code' => ['Postal code', 'text', 'nullable|string|max:20'],
+                'country' => ['Country', 'text', 'nullable|string|max:100'],
+                'account_number' => ['Account number', 'text', 'nullable|string|max:80'],
+                'terms' => ['Payment terms', 'select', 'nullable|in:due-on-receipt,net-7,net-14,net-30,net-60,net-90', [
+                    'due-on-receipt' => 'Due on receipt', 'net-7' => 'Net 7', 'net-14' => 'Net 14',
+                    'net-30' => 'Net 30', 'net-60' => 'Net 60', 'net-90' => 'Net 90',
+                ]],
+                'comments' => ['Comments', 'textarea', 'nullable|string|max:2000'],
+            ],
+            'transitions' => ['active' => ['archived'], 'archived' => ['active']],
+        ],
+        'purchase-orders' => [
+            'singular' => 'purchase order', 'initial' => 'draft', 'date' => 'Order date',
+            'related' => ['Supplier', 'suppliers', 'required'], 'location' => true, 'lines' => 'purchase',
+            'fields' => ['due_on' => ['Expected delivery', 'date', 'nullable|date_format:Y-m-d|after_or_equal:occurred_on']],
+            'transitions' => [
+                'draft' => ['issued', 'cancelled'], 'issued' => ['cancelled'], 'partial' => ['cancelled'],
+                'received' => [],
+            ],
+        ],
+        'receiving' => [
+            'singular' => 'stock receipt', 'initial' => 'posted', 'date' => 'Received on',
+            'related' => ['Supplier', 'suppliers', 'required'], 'location' => true, 'lines' => 'receipt', 'locked' => true,
+            'transitions' => ['posted' => ['voided']],
+        ],
+        'sales' => [
+            'singular' => 'sale', 'initial' => 'completed', 'date' => 'Sale date',
+            'customer' => 'nullable', 'location' => true, 'lines' => 'sale', 'locked' => true,
+            'fields' => [
+                'payment_method' => ['Payment method', 'select', 'required|in:cash,card,transfer,qris,gift-card', ['cash' => 'Cash', 'card' => 'Card', 'transfer' => 'Bank transfer', 'qris' => 'QRIS', 'gift-card' => 'Gift card']],
+            ],
+            'transitions' => ['completed' => ['voided']],
+        ],
+        'deliveries' => [
+            'singular' => 'delivery', 'initial' => 'scheduled', 'date' => 'Scheduled date',
+            'customer' => 'nullable', 'related' => ['Sale', 'sales', 'nullable'], 'location' => true,
+            'fields' => [
+                'address' => ['Delivery address', 'textarea', 'required|string|max:1000'],
+                'courier' => ['Courier or driver', 'text', 'nullable|string|max:150'],
+                'tracking' => ['Tracking reference', 'text', 'nullable|string|max:100'],
+            ],
+            'transitions' => ['scheduled' => ['dispatched', 'cancelled'], 'dispatched' => ['delivered', 'cancelled']],
+        ],
+        'work-orders' => [
+            'singular' => 'work order', 'initial' => 'open', 'date' => 'Due date', 'customer' => 'nullable', 'location' => true,
+            'related' => ['Assigned employee', 'employees', 'nullable'],
+            'fields' => ['instructions' => ['Instructions', 'textarea', 'required|string|max:3000']],
+            'transitions' => ['open' => ['in-progress', 'cancelled'], 'in-progress' => ['completed', 'cancelled']],
+        ],
+        'expenses' => [
+            'singular' => 'expense', 'initial' => 'recorded', 'date' => 'Expense date', 'location' => true,
+            'related' => ['Supplier', 'suppliers', 'nullable'], 'money' => 'Amount (IDR)', 'locked' => true,
+            'fields' => ['category' => ['Expense category', 'text', 'required|string|max:100']],
+            'transitions' => ['recorded' => ['voided']],
+        ],
+        'appointments' => [
+            'singular' => 'appointment', 'initial' => 'scheduled', 'date' => 'Appointment date', 'customer' => 'required', 'location' => true,
+            'related' => ['Assigned employee', 'employees', 'nullable'],
+            'fields' => [
+                'starts_at' => ['Start time (WIB)', 'time', 'required|date_format:H:i'],
+                'duration' => ['Duration (minutes)', 'number', 'required|integer|min:5|max:720'],
+            ],
+            'transitions' => ['scheduled' => ['completed', 'cancelled', 'no-show']],
+        ],
+        'employees' => [
+            'singular' => 'employee', 'initial' => 'active', 'location' => true,
+            'fields' => [
+                'employee_code' => ['Employee code', 'text', 'nullable|string|max:40'],
+                'position' => ['Job title', 'text', 'nullable|string|max:100'],
+                'phone' => ['Phone', 'tel', 'nullable|string|max:40'],
+                'hired_on' => ['Start date', 'date', 'nullable|date_format:Y-m-d'],
+                'address' => ['Address', 'textarea', 'nullable|string|max:500'],
+            ],
+            'transitions' => ['active' => ['suspended'], 'suspended' => ['active']],
+        ],
+        'roles' => [
+            'path' => 'team/roles', 'singular' => 'custom role', 'initial' => 'active',
+            'fields' => [
+                'description' => ['Description', 'textarea', 'nullable|string|max:500'],
+                'manage_register_stock' => ['Receive stock and process supplier returns', 'checkbox', 'required|boolean'],
+            ],
+            'transitions' => ['active' => ['suspended'], 'suspended' => ['active']],
+        ],
+        'gift-cards' => [
+            'singular' => 'gift card', 'initial' => 'active', 'customer' => 'nullable',
+            'date' => 'Issued on', 'money' => 'Initial balance (IDR)', 'locked' => true,
+            'transitions' => ['active' => ['suspended'], 'suspended' => ['active']],
+        ],
+        'customer-invoices' => [
+            'path' => 'invoices/customers', 'route' => 'invoices.customers', 'singular' => 'customer invoice',
+            'initial' => 'unpaid', 'date' => 'Due date', 'customer' => 'required', 'money' => 'Invoice total (IDR)',
+            'related' => ['Related sale', 'sales', 'nullable'], 'locked' => true,
+            'transitions' => ['unpaid' => ['voided']],
+        ],
+        'supplier-invoices' => [
+            'path' => 'invoices/suppliers', 'route' => 'invoices.suppliers', 'singular' => 'supplier invoice',
+            'initial' => 'unpaid', 'date' => 'Due date', 'money' => 'Invoice total (IDR)',
+            'related' => ['Supplier', 'suppliers', 'required'], 'locked' => true,
+            'transitions' => ['unpaid' => ['voided']],
+        ],
+        'locations' => [
+            'singular' => 'location', 'initial' => 'active',
+            'fields' => [
+                'abbreviation' => ['Location Code (e.g. JKUT01)', 'text', 'nullable|alpha_num:ascii|max:12'],
+                'address' => ['Address', 'textarea', 'required|string|max:1000'],
+                'phone' => ['Phone', 'tel', 'nullable|string|max:40'],
+            ],
+            'transitions' => ['active' => ['archived'], 'archived' => ['active']],
+        ],
+        'messages' => [
+            'singular' => 'message', 'initial' => 'sent', 'related' => ['Recipient', 'employees', 'required'], 'locked' => true,
+            'fields' => ['body' => ['Message', 'textarea', 'required|string|max:3000']],
+            'transitions' => ['sent' => ['archived']],
+        ],
+        'permission-requests' => [
+            'singular' => 'permission request', 'initial' => 'pending', 'related' => ['Employee', 'employees', 'required'],
+            'fields' => [
+                'permission' => ['Requested permission', 'select', 'required|in:admin', ['admin' => 'Administrator access']],
+                'reason' => ['Reason for access', 'textarea', 'required|string|max:2000'],
+            ],
+            'transitions' => ['pending' => ['approved', 'denied']],
+        ],
+        'support' => [
+            'singular' => 'support ticket', 'initial' => 'open', 'related' => ['Assigned employee', 'employees', 'nullable'],
+            'fields' => [
+                'priority' => ['Priority', 'select', 'required|in:normal,high,urgent', ['normal' => 'Normal', 'high' => 'High', 'urgent' => 'Urgent']],
+                'issue' => ['Issue details', 'textarea', 'required|string|max:3000'],
+            ],
+            'transitions' => ['open' => ['in-progress', 'resolved'], 'in-progress' => ['resolved'], 'resolved' => ['open']],
+        ],
+    ],
+
+    'store_sections' => [
+        'store' => [
+            'Store details' => [['store_name', 'store_receipt_abbreviation', 'phone', 'address']],
+            'Operating defaults' => [['default_location', 'low_stock_at']],
+        ],
+        'register' => [
+            'Register display' => [['register_mode', 'register_catalog_display', 'register_product_view', 'register_categories', 'register_category_position']],
+            'Held orders' => [['allow_new_held_orders']],
+            'Returns' => [['allow_unverified_returns']],
+            'Sales approvals' => [['approval_refund_at', 'approval_unverified_return', 'approval_discount_at']],
+            'Café service' => [
+                ['cafe_payment_timing', 'cafe_takeaway_timing', 'cafe_dine_in_timing', 'cafe_serving_numbers', 'cafe_optional_order_table'],
+                ['cafe_tables', 'cafe_shared_tables'],
+            ],
+        ],
+        'payments' => ['Payment defaults' => [['default_payment', 'payment_card', 'payment_transfer', 'payment_qris', 'payment_gift_card', 'payment_invoice', 'payment_reference_required']]],
+        'taxes' => ['Catalog pricing' => [['tax_price_mode', 'default_tax_rate']]],
+        'delivery' => ['Receipt delivery' => [['receipt_email', 'receipt_whatsapp', 'receipt_telegram']]],
+    ],
+    'settings' => [
+        'store-config' => [
+            'admin_appearance' => ['Admin appearance', 'select', $appearanceRules, 'light', $appearanceModes],
+            'register_appearance' => ['Register appearance', 'select', $appearanceRules, 'light', $appearanceModes],
+            'admin_theme' => ['Admin theme', 'select', $themeRules, 'blue', $themes],
+            'register_theme' => ['Register theme', 'select', $themeRules, 'teal', $themes],
+            'sale_receipt_prefix' => ['Receipt prefix for sales without an outlet', 'text', 'nullable|alpha:ascii|max:12', null],
+            'store_receipt_abbreviation' => ['Store Code', 'text', 'nullable|alpha:ascii|max:8', null],
+            'receipt_sequence_mode' => ['Sequence rule', 'select', 'nullable|in:continuous,shared-monthly,independent-continuous,monthly', null, [
+                'continuous' => 'Shared · Continue',
+                'shared-monthly' => 'Shared · Restart every month',
+                'independent-continuous' => 'Independent · Continue',
+                'monthly' => 'Independent · Restart every month',
+            ]],
+            'outlet_receipt_prefixes' => ['Outlet receipt prefixes', 'text', 'nullable|array', []],
+            'outlet_receipt_sequences' => ['Outlet receipt sequences', 'text', 'nullable|array', []],
+            'store_name' => ['Store name', 'text', 'required|string|max:150', 'ASDIG POS'],
+            'address' => ['Store address', 'textarea', 'nullable|string|max:1000', ''],
+            'phone' => ['Store phone', 'tel', 'nullable|string|max:40', ''],
+            'default_location' => ['Default location', 'location', 'nullable|integer', null],
+            'default_payment' => ['Default payment method', 'select', 'required|in:cash,card,transfer,qris', 'cash', ['cash' => 'Cash', 'card' => 'Card', 'transfer' => 'Bank transfer', 'qris' => 'QRIS']],
+            'payment_card' => ['Accept card', 'checkbox', 'sometimes|boolean', true],
+            'payment_transfer' => ['Accept bank transfer', 'checkbox', 'sometimes|boolean', true],
+            'payment_qris' => ['Accept QRIS', 'checkbox', 'sometimes|boolean', true],
+            'payment_gift_card' => ['Accept gift cards', 'checkbox', 'sometimes|boolean', true],
+            'payment_invoice' => ['Allow invoices for split-payment balances', 'checkbox', 'sometimes|boolean', true],
+            'payment_reference_required' => ['Require an external payment reference', 'checkbox', 'sometimes|boolean', false],
+            'low_stock_at' => ['Low stock threshold', 'number', 'required|integer|min:0|max:999999999', 5],
+            'default_tax_rate' => ['Default tax rate (%)', 'decimal', 'required|numeric|min:0|max:100|decimal:0,2', 0],
+            'tax_price_mode' => ['Catalog tax pricing', 'select', 'sometimes|required|in:exclusive,inclusive', 'exclusive', ['exclusive' => 'Add tax at checkout', 'inclusive' => 'Tax included in prices']],
+            'register_mode' => ['Register mode', 'select', 'sometimes|required|in:both,retail,cafe', 'both', ['both' => 'Retail and Café', 'retail' => 'Retail only', 'cafe' => 'Café only']],
+            'register_layout' => ['Register layout', 'select', 'sometimes|required|in:catalog,order,split', 'catalog', ['catalog' => 'Catalog left', 'order' => 'Order table left', 'split' => 'Catalog above order list']],
+            'register_retail_layout' => ['Retail default layout', 'select', 'sometimes|required|in:1,2', '1', [1 => 'Layout 1', 2 => 'Layout 2']],
+            'register_cafe_layout' => ['Café default layout', 'select', 'sometimes|required|in:1,2', '1', [1 => 'Layout 1', 2 => 'Layout 2']],
+            'register_catalog_display' => ['Catalog display', 'select', 'sometimes|required|in:inline,popup,hidden', 'inline', ['inline' => 'Below search', 'popup' => 'Search popup', 'hidden' => 'No catalog']],
+            'register_product_view' => ['Product view', 'select', 'sometimes|required|in:choice,grid,list', 'choice', ['choice' => 'Grid or List', 'grid' => 'Grid only', 'list' => 'List only']],
+            'register_category_position' => ['Default category position', 'select', 'sometimes|required|in:above,left', 'above', ['above' => 'Above products', 'left' => 'Left of products']],
+            'register_categories' => ['Category display', 'select', 'sometimes|required|in:choice,show,hide', 'choice', ['choice' => 'Cashier choice', 'show' => 'Always show', 'hide' => 'Always hide']],
+            'cafe_payment_timing' => ['Café payment timing', 'select', 'sometimes|required|in:cashier-choice,when-ordering,before-leaving', 'cashier-choice', ['cashier-choice' => 'Cashier choice', 'when-ordering' => 'Pay when ordering', 'before-leaving' => 'Pay before leaving']],
+            'cafe_dine_in_timing' => ['Dine-in default (cashier choice)', 'select', 'sometimes|required|in:when-ordering,before-leaving', 'before-leaving', ['when-ordering' => 'Pay when ordering', 'before-leaving' => 'Pay before leaving']],
+            'cafe_takeaway_timing' => ['Takeaway default (cashier choice)', 'select', 'sometimes|required|in:when-ordering,before-leaving', 'when-ordering', ['when-ordering' => 'Pay when ordering', 'before-leaving' => 'Pay before leaving']],
+            'cafe_serving_numbers' => ['Serving numbers', 'select', 'sometimes|required|boolean', true, [1 => 'Provide serving number', 0 => 'Without serving number']],
+            'cafe_optional_order_table' => ['Allow dine-in orders without a table when paying at order', 'checkbox', 'sometimes|boolean', false],
+            'allow_new_held_orders' => ['Allow new held orders', 'checkbox', 'sometimes|boolean', true],
+            'approval_refund_at' => ['Require approval for returns at or above (IDR, 0 disables)', 'number', 'sometimes|required|integer|min:0|max:999999999', 0],
+            'approval_unverified_return' => ['Require approval for returns without a receipt', 'checkbox', 'sometimes|boolean', false],
+            'approval_discount_at' => ['Require approval for manual discounts at or above (IDR, 0 disables)', 'number', 'sometimes|required|integer|min:0|max:999999999', 0],
+            'allow_unverified_returns' => ['Allow customer returns without a receipt', 'checkbox', 'sometimes|boolean', true],
+            'receipt_email' => ['Allow email receipts', 'checkbox', 'sometimes|boolean', false],
+            'receipt_whatsapp' => ['Allow WhatsApp receipt sharing', 'checkbox', 'sometimes|boolean', false],
+            'receipt_telegram' => ['Allow Telegram receipt sharing', 'checkbox', 'sometimes|boolean', false],
+            'cafe_shared_tables' => ['Shared seating for pay-before-leaving (one table=seats per line, e.g. 1=6)', 'textarea', 'nullable|string|max:5000', ''],
+            'cafe_tables' => ['Café tables (one number or name per line)', 'textarea', 'nullable|string|max:5000', ''],
+        ],
+        'receipt-template' => [
+            'heading' => ['Receipt heading', 'text', 'required|string|max:150', 'Sales receipt'],
+            'header' => ['Header text', 'textarea', 'nullable|string|max:1000', ''],
+            'footer' => ['Footer text', 'textarea', 'nullable|string|max:1000', 'Thank you for shopping with us.'],
+            'width' => ['Paper size', 'select', 'required|in:58,80,105,148,210', '80', ['58' => '58 mm roll', '80' => '80 mm roll', '105' => 'A6 (105 × 148 mm)', '148' => 'A5 (148 × 210 mm)', '210' => 'A4 (210 × 297 mm)']],
+            'show_customer' => ['Show customer name', 'checkbox', 'required|boolean', false],
+            'show_payment' => ['Show payment method', 'checkbox', 'required|boolean', true],
+            'show_store_name' => ['Show store name', 'checkbox', 'sometimes|boolean', true],
+            'show_logo' => ['Show store logo', 'checkbox', 'sometimes|boolean', false],
+            'show_address' => ['Show store address', 'checkbox', 'sometimes|boolean', true],
+            'show_phone' => ['Show store phone', 'checkbox', 'sometimes|boolean', true],
+            'show_header' => ['Show header text', 'checkbox', 'sometimes|boolean', true],
+            'show_footer' => ['Show footer text', 'checkbox', 'sometimes|boolean', true],
+        ],
+    ],
+];

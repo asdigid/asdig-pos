@@ -1,0 +1,56 @@
+# ASDIG POS
+
+ASDIG POS is a point-of-sale project for cafés, shops, and retail stores. The application uses Laravel 13, Livewire 4, Vue 3, TypeScript, and Vite.
+
+| Path | Access |
+| --- | --- |
+| `/` | Sign in for guests, register for signed-in staff |
+| `/admin/` | Administrators |
+
+## Resolve dependencies
+
+Use PHP 8.3 or newer, Composer, and Node.js 22.12 or newer on the Node 22 line. Run the following from the project directory on a machine that can reach Packagist and npm. The current Composer lockfile predates the Livewire dependency. The first command updates it, and npm generates a frontend lockfile.
+
+```bash
+composer update livewire/livewire
+npm install
+npm run typecheck
+npm run build
+```
+
+Keep both updated lockfiles with the source. For subsequent installs, use `composer install` and `npm ci`.
+
+## Local setup
+
+Copy `.env.example` to `.env` on first setup and set `APP_URL=http://127.0.0.1:8000`. The default local database is SQLite, which requires the PHP PDO SQLite extension.
+
+```bash
+php artisan key:generate
+touch database/database.sqlite
+php artisan migrate
+php artisan pos:create-admin
+php artisan test
+php artisan serve
+```
+
+## Medina deployment
+
+The application root is `/home/xkar/pos`, and the web root for [pos.xkar.web.id](https://pos.xkar.web.id) is `/home/xkar/pos/public`.
+
+Run from the local project directory with your Medina key loaded in your SSH agent. The script verifies the server against your known hosts and uses public-key authentication. If the key has a passphrase, load it once in the current SSH agent before deploying.
+
+```bash
+bash scripts/deploy.sh --dry-run
+bash scripts/deploy.sh --create-admin
+```
+
+Use `--create-admin` for the first deployment. It opens a remote terminal so you can enter the ASDIG POS administrator details. For later deployments, run `bash scripts/deploy.sh`. The installer uses Packagist and npm on Medina, builds the frontend, and applies migrations. The script uses Medina’s Remi PHP 8.4 and ASDIG Node runtime when those paths are available. A fresh installation defaults to SQLite. To use MySQL, configure the server’s `.env` before deploying.
+
+After the first successful install, copy the resolved dependency lockfiles back to the local project so future deployments use the same versions.
+
+```bash
+scp -P 2248 xkar@medina.xkar.web.id:/home/xkar/pos/composer.lock .
+scp -P 2248 xkar@medina.xkar.web.id:/home/xkar/pos/package-lock.json .
+```
+
+Open [pos.xkar.web.id](https://pos.xkar.web.id) to sign in. Administrators are redirected to `/admin/` and staff see the register at `/`.
