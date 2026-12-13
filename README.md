@@ -9,6 +9,8 @@ ASDIG POS is a point-of-sale project for cafés, shops, and retail stores. The a
 
 ## Browser setup
 
+For the initial installation, open `https://yourdomain/setup` after running the preparation command below. Replace `yourdomain` with your actual hostname. Use `https://yourdomain/` to sign in after setup succeeds.
+
 On a fresh server, clone the repository using your SSH access, then prepare the application.
 
 ```bash
@@ -20,7 +22,7 @@ bash scripts/install.sh --web
 Use Git, PHP 8.3 or newer, Composer, and Node.js 22.12 or newer on the Node 22 line. The command installs dependencies, builds the frontend, and prints a setup token. Enable PHP's `pdo_sqlite` for SQLite or `pdo_mysql` for MySQL.
 
 1. Point your HTTPS site's document root at `asdig-pos/public`. The PHP process needs to read the setup token and temporarily write to the project directory to create `.env`. For SQLite, it also needs write access to `database/`.
-2. Visit `https://your-site.example/setup`, enter the setup token from your terminal, and confirm the site's HTTPS address.
+2. Visit `https://yourdomain/setup`, enter the setup token from your terminal, and confirm the site's HTTPS address.
 3. Choose SQLite or enter the connection details for a fresh MySQL database and a user with migration permissions. Fill in the first administrator's name, email, and password.
 4. Submit the form. Setup runs the Laravel migrations, creates the administrator, and directs you to sign in. The setup page closes when the configuration is saved. Once setup completes, remove the PHP process's temporary write access to the project directory while keeping the normal Laravel runtime directories writable.
 
