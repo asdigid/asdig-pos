@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Installation\WebSetup;
 use App\Models\User;
 use Illuminate\Database\Connection;
 use Illuminate\Http\Request;
@@ -16,8 +17,6 @@ use Throwable;
 class SetupController extends Controller
 {
     private const CONNECTION = 'pos_setup';
-
-    private const TOKEN_PATH = 'storage/app/pos-setup.key';
 
     public function show(Request $request): Response
     {
@@ -36,7 +35,7 @@ class SetupController extends Controller
             return $this->permissionPage($errors);
         }
 
-        $keyPath = base_path(self::TOKEN_PATH);
+        $keyPath = base_path(WebSetup::TOKEN_PATH);
         $keyFile = @fopen($keyPath, 'rb');
         abort_if($keyFile === false, 404);
 
@@ -95,16 +94,7 @@ class SetupController extends Controller
 
     private function ensureAvailable(Request $request): void
     {
-        $keyPath = base_path(self::TOKEN_PATH);
-        abort_unless(
-            $request->isSecure()
-            && ! file_exists(app()->environmentFilePath())
-            && ! is_link(app()->environmentFilePath())
-            && ! app()->configurationIsCached()
-            && blank(config('app.key'))
-            && (file_exists($keyPath) || is_link($keyPath)),
-            404,
-        );
+        abort_unless(WebSetup::isAvailable($request), 404);
     }
 
     private function permissionErrors(): array
@@ -121,9 +111,9 @@ class SetupController extends Controller
             $errors[] = 'The PHP process needs read access to .env.example.';
         }
 
-        $keyPath = base_path(self::TOKEN_PATH);
+        $keyPath = base_path(WebSetup::TOKEN_PATH);
         if (! $this->hasPrivateMode($keyPath, [0400, 0440, 0600, 0640]) || ! is_readable($keyPath)) {
-            $errors[] = 'Keep '.self::TOKEN_PATH.' as a regular file with mode 600 or 640 and readable by PHP.';
+            $errors[] = 'Keep '.WebSetup::TOKEN_PATH.' as a regular file with mode 600 or 640 and readable by PHP.';
         }
 
         return $errors;

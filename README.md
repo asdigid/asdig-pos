@@ -9,7 +9,7 @@ ASDIG POS is a point-of-sale project for cafés, shops, and retail stores. The a
 
 ## Browser setup
 
-For the initial installation, open `https://yourdomain/setup` after running the preparation command below. Replace `yourdomain` with your actual hostname. Use `https://yourdomain/` to sign in after setup succeeds.
+After running the preparation command below, open `https://yourdomain/` with your actual hostname. The homepage redirects to `https://yourdomain/setup` for initial setup and shows the sign-in page after setup succeeds.
 
 On a fresh server, clone the repository using your SSH access, then prepare the application.
 

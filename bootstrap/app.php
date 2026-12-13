@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\SetupController;
 use App\Http\Middleware\EnsurePosAccountIsEnabled;
+use App\Http\Middleware\RedirectToSetup;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -21,7 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->web(append: [EnsurePosAccountIsEnabled::class]);
+        $middleware->web(prepend: [RedirectToSetup::class], append: [EnsurePosAccountIsEnabled::class]);
         $middleware->trimStrings(except: ['db_password']);
         $middleware->redirectUsersTo(fn (Request $request) => $request->user()->is_admin
             ? url('/admin').'/'
