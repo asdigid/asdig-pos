@@ -19,6 +19,12 @@ cd asdig-pos
 bash scripts/install.sh --web
 ```
 
+On Linux, if the wizard reports a file permission issue, run this from the checkout as the file owner:
+
+```bash
+bash scripts/install.sh --web --fix-permissions
+```
+
 Use Git, PHP 8.3 or newer, Composer, and Node.js 22.12 or newer on the Node 22 line. The command installs dependencies, builds the frontend, and prints a setup token. Enable PHP's `pdo_sqlite` for SQLite or `pdo_mysql` for MySQL.
 
 1. Point your HTTPS site's document root at `asdig-pos/public`. The PHP process needs to read the setup token and temporarily write to the project directory to create `.env`. For SQLite, it also needs write access to `database/`.
