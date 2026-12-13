@@ -211,8 +211,8 @@ if [[ "$mode" == --web ]]; then
         printf 'Set %s to mode 600 or 640 and rerun web preparation.\n' "$setup_key" >&2
         exit 1
     fi
-    printf 'For initial setup, open https://yourdomain/setup (replace yourdomain with your hostname).\n'
-    printf 'Enter this setup token in the wizard, then open the homepage to sign in after setup succeeds:\n'
+    printf 'Open https://yourdomain (replace yourdomain with your hostname). The homepage redirects to the setup wizard on a fresh install.\n'
+    printf 'Enter this setup token in the wizard. After setup succeeds, open the same homepage to sign in:\n'
     cat -- "$setup_key"
     exit 0
 fi
