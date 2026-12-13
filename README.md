@@ -9,7 +9,7 @@ ASDIG POS is a point-of-sale project for cafés, shops, and retail stores. The a
 
 ## One-command server install
 
-Use Git, GitHub CLI, PHP 8.3 or newer with PDO SQLite, Composer, and Node.js 22.12 or newer on the Node 22 line. Sign in with `gh auth login` using an account that can read `asdigid/asdig-pos`.
+Use Git, GitHub CLI, PHP 8.3 or newer, Composer, and Node.js 22.12 or newer on the Node 22 line. Enable the PHP `pdo_sqlite` extension for SQLite or `pdo_mysql` for MySQL. Sign in with `gh auth login` using an account that can read `asdigid/asdig-pos`.
 
 From the parent directory where you want to install, open a terminal and run this command with your site's HTTPS address.
 
@@ -17,7 +17,14 @@ From the parent directory where you want to install, open a terminal and run thi
 installer=$(gh api -H 'Accept: application/vnd.github.raw+json' 'repos/asdigid/asdig-pos/contents/scripts/bootstrap.sh?ref=main') && bash -c "$installer" asdig-pos-bootstrap https://pos.example.com
 ```
 
-The command clones `main` into a new `asdig-pos` directory, installs the dependencies, builds the frontend, initializes SQLite, and prompts you to create an administrator. Point your HTTPS site's web root at `asdig-pos/public`. If setup is interrupted after the clone, use the manual installer in that checkout to resume.
+The command clones `main` into a new `asdig-pos` directory and prompts you to choose a database.
+
+- **SQLite** is the default. The installer creates the local database file.
+- **MySQL** requires an existing database and a user with permission to run migrations. The installer prompts for the host, port, database name, username, and password.
+
+The installer saves the settings to `.env`, installs dependencies, builds the frontend, runs migrations on the selected database, and prompts you to create an administrator. Point your HTTPS site's web root at `asdig-pos/public`.
+
+If setup is interrupted after cloning, enter the new checkout and run the manual installer below. If setup stopped before creating `.env`, add `ASDIG_POS_CHOOSE_DATABASE=1` before the manual command to see the database prompt again. If `.env` already exists, the installer uses its settings. Migrations create or update the database schema. Moving existing SQLite data to MySQL is a separate operation.
 
 ### Manual alternative
 

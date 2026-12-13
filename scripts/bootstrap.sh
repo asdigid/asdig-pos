@@ -21,4 +21,5 @@ done
 
 gh repo clone asdigid/asdig-pos "$destination" -- --branch main --single-branch
 export ASDIG_POS_INSTALL_URL="${1%/}"
+export ASDIG_POS_CHOOSE_DATABASE=1
 exec bash "$destination/scripts/install.sh" --create-admin
