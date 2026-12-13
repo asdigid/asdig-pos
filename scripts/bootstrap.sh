@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [[ $# != 1 || ! $1 =~ ^https://[a-zA-Z0-9.-]+(:[0-9]+)?/?$ ]]; then
-    printf 'Provide the HTTPS address of your ASDIG POS site, for example https://pos.example.com.\n' >&2
+if (( $# < 1 || $# > 2 )) || [[ ! $1 =~ ^https://[a-zA-Z0-9.-]+(:[0-9]+)?/?$ || ( $# == 2 && $2 != --fix-permissions ) ]]; then
+    printf 'Usage: provide your HTTPS site address, optionally followed by --fix-permissions.\n' >&2
     exit 2
 fi
 
@@ -22,4 +22,5 @@ done
 gh repo clone asdigid/asdig-pos "$destination" -- --branch main --single-branch
 export ASDIG_POS_INSTALL_URL="${1%/}"
 export ASDIG_POS_CHOOSE_DATABASE=1
-exec bash "$destination/scripts/install.sh" --create-admin
+shift
+exec bash "$destination/scripts/install.sh" --create-admin "$@"

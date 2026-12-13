@@ -17,18 +17,26 @@ class SetupController extends Controller
 {
     private const CONNECTION = 'pos_setup';
 
+    private const TOKEN_PATH = 'storage/app/pos-setup.key';
+
     public function show(Request $request): Response
     {
         $this->ensureAvailable($request);
 
-        return $this->page();
+        $errors = $this->permissionErrors();
+
+        return $errors ? $this->permissionPage($errors) : $this->page();
     }
 
     public function install(Request $request): Response
     {
         $this->ensureAvailable($request);
 
-        $keyPath = storage_path('app/pos-setup.key');
+        if ($errors = $this->permissionErrors()) {
+            return $this->permissionPage($errors);
+        }
+
+        $keyPath = base_path(self::TOKEN_PATH);
         $keyFile = @fopen($keyPath, 'rb');
         abort_if($keyFile === false, 404);
 
@@ -38,6 +46,10 @@ class SetupController extends Controller
             }
 
             $this->ensureAvailable($request);
+            if ($errors = $this->permissionErrors()) {
+                return $this->permissionPage($errors);
+            }
+
             $token = $request->post('setup_token');
             $key = trim((string) stream_get_contents($keyFile));
 
@@ -71,6 +83,10 @@ class SetupController extends Controller
                 return $this->page(['Enable the PHP PDO extension for the selected database and try again.'], 422);
             }
 
+            if ($input['database'] === 'sqlite' && ($errors = $this->sqlitePermissionErrors())) {
+                return $this->permissionPage($errors);
+            }
+
             return $this->complete($input, $keyPath);
         } finally {
             fclose($keyFile);
@@ -79,15 +95,76 @@ class SetupController extends Controller
 
     private function ensureAvailable(Request $request): void
     {
+        $keyPath = base_path(self::TOKEN_PATH);
         abort_unless(
             $request->isSecure()
             && ! file_exists(app()->environmentFilePath())
             && ! is_link(app()->environmentFilePath())
             && ! app()->configurationIsCached()
             && blank(config('app.key'))
-            && is_readable(storage_path('app/pos-setup.key')),
+            && (file_exists($keyPath) || is_link($keyPath)),
             404,
         );
+    }
+
+    private function permissionErrors(): array
+    {
+        $errors = [];
+        foreach (['.', 'bootstrap/cache', 'storage/app', 'storage/framework/cache/data', 'storage/framework/sessions', 'storage/framework/views', 'storage/logs'] as $directory) {
+            $path = base_path($directory);
+            if (! is_dir($path) || ! is_writable($path) || ! is_executable($path)) {
+                $errors[] = "The PHP process needs write and traversal access to $directory/.";
+            }
+        }
+
+        if (! is_readable(base_path('.env.example'))) {
+            $errors[] = 'The PHP process needs read access to .env.example.';
+        }
+
+        $keyPath = base_path(self::TOKEN_PATH);
+        if (! $this->hasPrivateMode($keyPath, [0400, 0440, 0600, 0640]) || ! is_readable($keyPath)) {
+            $errors[] = 'Keep '.self::TOKEN_PATH.' as a regular file with mode 600 or 640 and readable by PHP.';
+        }
+
+        return $errors;
+    }
+
+    private function sqlitePermissionErrors(): array
+    {
+        $errors = [];
+        if (! is_dir(database_path()) || ! is_writable(database_path()) || ! is_executable(database_path())) {
+            $errors[] = 'SQLite needs the PHP process to have write and traversal access to database/.';
+        }
+
+        foreach (['database.sqlite', 'database.sqlite-journal', 'database.sqlite-wal', 'database.sqlite-shm'] as $file) {
+            $path = database_path($file);
+            if ((file_exists($path) || is_link($path))
+                && (! $this->hasPrivateMode($path, [0600, 0640, 0660]) || ! is_readable($path) || ! is_writable($path))) {
+                $errors[] = "Keep database/$file private (600 or restricted-group 660), readable and writable by PHP.";
+            }
+        }
+
+        return $errors;
+    }
+
+    private function hasPrivateMode(string $path, array $allowed): bool
+    {
+        clearstatcache(true, $path);
+        if (is_link($path) || ! is_file($path)) {
+            return false;
+        }
+
+        $mode = @fileperms($path);
+
+        return $mode !== false && in_array($mode & 07777, $allowed, true);
+    }
+
+    private function permissionPage(array $errors): Response
+    {
+        return response("ASDIG POS setup needs permission changes.\n\n".implode("\n", $errors)."\n", 503, [
+            'Content-Type' => 'text/plain; charset=UTF-8',
+            'Cache-Control' => 'no-store',
+        ]);
     }
 
     private function complete(array $input, string $keyPath): Response
@@ -107,6 +184,10 @@ class SetupController extends Controller
         $published = false;
 
         try {
+            if (! chmod($pending, 0600)) {
+                return $this->page(['Could not set private permissions on .env.'], 500);
+            }
+
             $environment = $this->environment($input);
             if (file_put_contents($pending, $environment) !== strlen($environment)) {
                 return $this->page(['Could not save the application settings. Check the project folder permissions.'], 500);

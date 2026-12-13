@@ -26,6 +26,8 @@ Use Git, PHP 8.3 or newer, Composer, and Node.js 22.12 or newer on the Node 22 l
 
 If you use a reverse proxy, configure it and Laravel's trusted proxy settings so Laravel recognizes the original request as HTTPS.
 
+The setup page reports filesystem paths PHP cannot use. Keep the token at `600` for the PHP process's owner, or at `640` for a restricted group that PHP belongs to. The browser installer creates `.env` and a new SQLite database at `600`. An existing SQLite database and its journal files must stay private and writable by PHP.
+
 ## Terminal alternative
 
 ### One-command server install
@@ -65,6 +67,18 @@ ASDIG_POS_INSTALL_URL=https://pos.example.com bash scripts/install.sh --create-a
 ```
 
 If you already configured `.env`, run `bash scripts/install.sh --create-admin` for the first setup. For updates, pull the source with `git pull --ff-only` and run `bash scripts/install.sh`.
+
+### Fix file permissions on Linux
+
+Run this from the project checkout as the file owner to fix permissions without running setup or migrations.
+
+```bash
+bash scripts/install.sh --fix-permissions
+```
+
+You can combine the flag with `--web` or `--create-admin`, or append it after the site URL in the one-command terminal installer. The fix sets standard application files to `644` and directories and existing executables to `755`. It skips symlinks, dependencies, and runtime directories, and leaves ownership unchanged. It protects `.env`, the setup token, the cached Laravel configuration, and `database/*.sqlite` files and their sidecars. Check the permissions of any SQLite file configured outside that location separately.
+
+Keep `storage/` and `bootstrap/cache/` writable by PHP. If PHP runs under a separate account, use a restricted shared group. Use `640` where PHP only needs to read a private file and `660` where both accounts need to write SQLite. Keep the SQLite directory writable by PHP so it can create journal files.
 
 ## Resolve dependencies
 
